@@ -1,5 +1,3 @@
-// get aiBTC from the faucet
-
 import {
   AnchorMode,
   Cl,
@@ -11,6 +9,8 @@ import {
 } from "@stacks/transactions";
 import { deriveChildAccount } from "../utilities";
 import { DEPLOYER, TOKEN_CONTRACT_NAME } from "../constants";
+
+// get 100_000_000 aiBTC from the faucet
 
 // CONFIGURATION
 
