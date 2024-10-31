@@ -101,7 +101,7 @@ async function repriceAsk(
   console.log(`\nReprice details:`);
   console.log(`- New price: ${newUstx / 1_000_000} STX (${newUstx} μSTX)`);
   if (recipient) console.log(`- Making private offer to: ${recipient}`);
-  if (expiry) console.log(`- Setting expiry to block: ${expiry}`);
+  if (expiry) console.log(`- Setting expiry in: ${expiry} blocks`);
 
   const txOptions = {
     contractAddress: JING_CONTRACTS.ASK.address,
@@ -160,7 +160,7 @@ if (!swapId || !newUstx || !pair) {
     "Example: bun run src/jing/reprice-ask.ts 1 200000000 PEPE-STX"
   );
   console.error(
-    "Example with private offer: bun run src/jing/reprice-ask.ts 1 200000000 PEPE-STX SP2ZNGJ85ENDY6QRHQ5P2D4FXKGZWCKTB2T0Z55KS 100000"
+    "Example with private offer: bun run src/jing/reprice-ask.ts 1 2000000 PEPE-STX SPV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RCJDC22 69"
   );
   process.exit(1);
 }
