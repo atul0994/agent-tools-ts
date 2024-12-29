@@ -98,8 +98,15 @@ async function main() {
     const contracts = await contractGenerator.generateDaoContracts(senderAddress, tokenSymbol);
 
     let daoNonce = 3;
+    // Sort contracts to ensure DAO_PROPOSAL_BOOTSTRAP is last
+    const sortedContracts = Object.entries(contracts).sort(([, a], [, b]) => {
+      if (a.type === ContractType.DAO_PROPOSAL_BOOTSTRAP) return 1;
+      if (b.type === ContractType.DAO_PROPOSAL_BOOTSTRAP) return -1;
+      return 0;
+    });
+
     // Deploy all contracts
-    for (const [key, contract] of Object.entries(contracts)) {
+    for (const [key, contract] of sortedContracts) {
 
       const deployment = await contractDeployer.deployContract(
         contract.source,
@@ -122,33 +129,16 @@ async function main() {
       result.contracts[contract.type] = deployment.data;
     }
 
-    // Deploy Bootstrap Proposal
-    const bootstrapSource = await contractGenerator.generateBootstrapProposalContract(
-      tokenSymbol,
-      senderAddress
-    );
-    const bootstrapDeployment = await contractDeployer.deployContract(
-      bootstrapSource,
-      ContractType.DAO_PROPOSAL_BOOTSTRAP,
-      contractNames[ContractType.DAO_PROPOSAL_BOOTSTRAP],
-      nextPossibleNonce + Object.keys(contracts).length + 3
-    );
-    if (!bootstrapDeployment.success) {
-      result.error = { stage: "bootstrap", ...bootstrapDeployment.error };
-      return result;
-    }
-    result.contracts.dao_proposal_bootstrap = bootstrapDeployment.data;
-
     result.success = true;
-    console.log("Deployment successful:", JSON.stringify(result, null, 2));
+    console.log(JSON.stringify(result, null, 2));
     return result;
   } catch (error: any) {
-    console.error("Error in main:", error);
+    console.error(JSON.stringify({ success: false, message: error }));
     process.exit(1);
   }
 }
 
 main().catch((error) => {
-  console.error("Error in main:", error);
+  console.error(JSON.stringify({ success: false, message: error }));
   process.exit(1);
 });
