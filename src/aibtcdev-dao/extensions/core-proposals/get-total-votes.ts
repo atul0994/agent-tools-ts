@@ -13,19 +13,19 @@ async function main() {
     daoCoreProposalsExtensionContractAddress,
     daoCoreProposalsExtensionContractName,
   ] = process.argv[2]?.split(".") || [];
-  const [proposalContractAddress, proposalContractName] =
+  const [daoProposalContractAddress, daoProposalContractName] =
     process.argv[3]?.split(".") || [];
   const voterAddress = process.argv[4];
 
   if (
     !daoCoreProposalsExtensionContractAddress ||
     !daoCoreProposalsExtensionContractName ||
-    !proposalContractAddress ||
-    !proposalContractName ||
+    !daoProposalContractAddress ||
+    !daoProposalContractName ||
     !voterAddress
   ) {
     console.log(
-      "Usage: bun run get-total-votes.ts <daoCoreProposalsExtensionContract> <proposalContract> <voterAddress>"
+      "Usage: bun run get-total-votes.ts <daoCoreProposalsExtensionContract> <daoProposalContract> <voterAddress>"
     );
     console.log(
       "- e.g. bun run get-total-votes.ts ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.wed-core-proposals ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.wed-base-bootstrap-initialization ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA"
@@ -47,7 +47,7 @@ async function main() {
     contractName: daoCoreProposalsExtensionContractName,
     functionName: "get-total-votes",
     functionArgs: [
-      principalCV(proposalContractAddress),
+      principalCV(daoProposalContractAddress),
       principalCV(voterAddress),
     ],
     senderAddress,
