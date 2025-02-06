@@ -1,75 +1,92 @@
-import {
-  callReadOnlyFunction,
-  cvToValue,
-  getAddressFromPrivateKey,
-} from "@stacks/transactions";
+import { callReadOnlyFunction, cvToValue } from "@stacks/transactions";
 import {
   CONFIG,
+  createErrorResponse,
   deriveChildAccount,
   getNetwork,
   sendToLLM,
   ToolResponse,
 } from "../../../../utilities";
 
-// gets total proposals in action proposal contract
-async function main() {
-  const [
-    daoActionProposalsExtensionContractAddress,
-    daoActionProposalsExtensionContractName,
-  ] = process.argv[2]?.split(".") || [];
+const usage =
+  "Usage: bun run get-total-proposals.ts <daoActionProposalExtensionContract>";
+const usageExample =
+  "Example: bun run get-total-proposals.ts ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.wed-action-proposals-v2";
 
-  if (
-    !daoActionProposalsExtensionContractAddress ||
-    !daoActionProposalsExtensionContractName
-  ) {
-    console.log(
-      "Usage: bun run get-total-proposals.ts <daoActionProposalExtensionContract>"
-    );
-    console.log(
-      "- e.g. bun run get-total-proposals.ts ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.wed-action-proposals"
-    );
+interface ExpectedArgs {
+  daoActionProposalsExtensionContract: string;
+}
 
+function validateArgs(): ExpectedArgs {
+  // verify all required arguments are provided
+  const [daoActionProposalsExtensionContract] = process.argv.slice(2);
+  if (!daoActionProposalsExtensionContract) {
+    const errorMessage = [
+      `Invalid arguments: ${process.argv.slice(2).join(" ")}`,
+      usage,
+      usageExample,
+    ].join("\n");
+    sendToLLM({
+      success: false,
+      message: errorMessage,
+    });
     process.exit(1);
   }
+  // verify contract addresses extracted from arguments
+  const [extensionAddress, extensionName] =
+    daoActionProposalsExtensionContract.split(".");
+  if (!extensionAddress || !extensionName) {
+    const errorMessage = [
+      `Invalid contract address: ${daoActionProposalsExtensionContract}`,
+      usage,
+      usageExample,
+    ].join("\n");
+    sendToLLM({
+      success: false,
+      message: errorMessage,
+    });
+    process.exit(1);
+  }
+  // return validated arguments
+  return {
+    daoActionProposalsExtensionContract,
+  };
+}
 
+// gets total proposals in action proposal contract
+async function main() {
+  // validate and store provided args
+  const args = validateArgs();
+  const [extensionAddress, extensionName] =
+    args.daoActionProposalsExtensionContract.split(".");
+  // setup network and wallet info
   const networkObj = getNetwork(CONFIG.NETWORK);
-  const { key } = await deriveChildAccount(
+  const { address } = await deriveChildAccount(
     CONFIG.NETWORK,
     CONFIG.MNEMONIC,
     CONFIG.ACCOUNT_INDEX
   );
-  const senderAddress = getAddressFromPrivateKey(key, networkObj.version);
-
+  // get total proposals
   const result = await callReadOnlyFunction({
-    contractAddress: daoActionProposalsExtensionContractAddress,
-    contractName: daoActionProposalsExtensionContractName,
+    contractAddress: extensionAddress,
+    contractName: extensionName,
     functionName: "get-total-proposals",
     functionArgs: [],
-    senderAddress,
+    senderAddress: address,
     network: networkObj,
   });
-
-  const response: ToolResponse<any> = {
+  // return total proposals
+  const response: ToolResponse<number> = {
     success: true,
     message: "Retrieved total proposals successfully",
-    data: cvToValue(result),
+    data: parseInt(cvToValue(result)),
   };
   return response;
 }
 
 main()
-  .then((response) => {
-    sendToLLM(response);
-    process.exit(0);
-  })
+  .then(sendToLLM)
   .catch((error) => {
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorData = error instanceof Error ? error : undefined;
-    const response: ToolResponse<Error | undefined> = {
-      success: false,
-      message: errorMessage,
-      data: errorData,
-    };
-    sendToLLM(response);
+    sendToLLM(createErrorResponse(error));
     process.exit(1);
   });
