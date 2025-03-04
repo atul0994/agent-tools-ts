@@ -19,22 +19,22 @@ const faktoryConfig = {
 };
 
 const usage =
-  "Usage: bun run exec-buy.ts <stx_amount> <dex_contract> [slippage]";
+  "Usage: bun run exec-buy.ts <btc_amount> <dex_contract> [slippage]";
 const usageExample =
-  "Example: bun run exec-buy.ts 100 ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.aibtc-dex 15";
+  "Example: bun run exec-buy.ts 0.002 STV9K21TBFAK4KNRJXF5DFP8N7W46G4V9RJ5XDY2.okbtc4-faktory-dex 15";
 
 interface ExpectedArgs {
-  stxAmount: number; // STX or BTC amount in normal units
+  btcAmount: number; // BTC amount in normal units
   dexContract: string; // DEX contract address
   slippage: number; // integer, e.g. 15 = 15% (default)
 }
 
 function validateArgs(): ExpectedArgs {
   // verify all required arguments are provided
-  const [stxAmountStr, dexContract, slippageStr] = process.argv.slice(2);
-  const stxAmount = parseFloat(stxAmountStr);
+  const [btcAmountStr, dexContract, slippageStr] = process.argv.slice(2);
+  const btcAmount = parseFloat(btcAmountStr);
   const slippage = parseInt(slippageStr) || 15;
-  if (!stxAmount || !dexContract) {
+  if (!btcAmount || !dexContract) {
     const errorMessage = [
       `Invalid arguments: ${process.argv.slice(2).join(" ")}`,
       usage,
@@ -54,7 +54,7 @@ function validateArgs(): ExpectedArgs {
   }
   // return validated arguments
   return {
-    stxAmount,
+    btcAmount,
     dexContract,
     slippage,
   };
@@ -72,18 +72,41 @@ async function main() {
   );
   const nextPossibleNonce = await getNextNonce(CONFIG.NETWORK, address);
   const sdk = new FaktorySDK(faktoryConfig);
-  // get quote first for preview
-  // console.log("Getting quote for buying tokens...");
-  // const inQuote = await sdk.getIn(args.dexContract, address, args.stxAmount);
-  // console.log(JSON.stringify(inQuote, null, 2));
+
+  // Check token denomination
+  console.log("Checking token denomination...");
+  const tokenInfo = await sdk.getToken(args.dexContract);
+  const isBtcDenominated = tokenInfo.data.denomination === "btc";
+
+  // Verify the token is BTC denominated
+  if (!isBtcDenominated) {
+    throw new Error(
+      `Token ${args.dexContract} is not BTC denominated. Use exec-buy-stx.ts for STX denominated tokens.`
+    );
+  }
+
+  // console.log(
+  //   `Token is BTC denominated. Using ${args.btcAmount} BTC (${
+  //     args.btcAmount * 100000000
+  //   } satoshis)`
+  // );
+
+  // // Validate amount range for BTC - warn if unusually large
+  // if (args.btcAmount > 0.1) {
+  //   console.log(
+  //     `WARNING: Amount ${args.btcAmount} BTC is unusually large. Please confirm.`
+  //   );
+  // }
+
   // get buy parameters
-  // console.log("Getting buy parameters...");
+  console.log("Getting buy parameters...");
   const buyParams = await sdk.getBuyParams({
     dexContract: args.dexContract,
-    stx: args.stxAmount,
+    inAmount: args.btcAmount, // accepts BTC amount for BTC-denominated tokens
     senderAddress: address,
     slippage: args.slippage,
   });
+
   // add required properties for signing
   const txOptions: SignedContractCallOptions = {
     ...buyParams,
@@ -91,6 +114,7 @@ async function main() {
     nonce: nextPossibleNonce,
     senderKey: key,
   };
+
   // broadcast transaction and return response
   const transaction = await makeContractCall(txOptions);
   const broadcastResponse = await broadcastTx(transaction, networkObj);

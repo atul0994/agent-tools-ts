@@ -14,7 +14,7 @@ function replacer(key: string, value: any) {
   return value;
 }
 
-const stxAmount = Number(process.argv[2]); // STX amount in standard units
+const btcAmount = Number(process.argv[2]); // BTC amount in normal units
 const dexContract = process.argv[3];
 const slippage = Number(process.argv[4]) || 15; // default 15%
 
@@ -24,10 +24,10 @@ const slippage = Number(process.argv[4]) || 15; // default 15%
 //console.log("Slippage (%):", slippage);
 //console.log("Network:", network);
 
-if (!stxAmount || !dexContract) {
+if (!btcAmount || !dexContract) {
   console.error("\nPlease provide all required parameters:");
   console.error(
-    "bun run src/stacks-faktory/get-buy-quote.ts <stx_amount> <dex_contract> [slippage] [network]"
+    "bun run src/stacks-faktory/get-buy-quote-btc.ts <btc_amount> <dex_contract> [slippage]"
   );
   process.exit(1);
 }
@@ -45,29 +45,40 @@ const sdk = new FaktorySDK({
       CONFIG.ACCOUNT_INDEX
     );
 
+    // Check token denomination
+    console.log("Checking token denomination...");
+    const tokenInfo = await sdk.getToken(dexContract);
+    const isBtcDenominated = tokenInfo.data.denomination === "btc";
+
+    // Verify the token is BTC denominated
+    if (!isBtcDenominated) {
+      throw new Error(
+        `Token ${dexContract} is not BTC denominated. Use get-buy-quote-stx.ts for STX denominated tokens.`
+      );
+    }
+
+    // console.log(
+    //   `Token is BTC denominated. Using ${btcAmount} BTC (${
+    //     btcAmount * 100000000
+    //   } satoshis)`
+    // );
+
     // Get quote
-    //console.log("\n=== Getting Quote ===");
     const buyQuote = (await sdk.getIn(
       dexContract,
       address,
-      stxAmount // SDK now handles microSTX conversion
+      btcAmount // SDK now handles conversion
     )) as any;
 
     //console.log("\n=== Quote Summary ===");
     //console.log(`Input: ${stxAmount.toLocaleString()} STX`);
 
     const contractName = dexContract.split(".")[1];
-    const isExternalDex = !contractName.endsWith("faktory-dex");
     const baseContractName = contractName.replace("-dex", "");
     const tokenSymbol = baseContractName.split("-")[0].toUpperCase();
 
-    // Get the buyable token amount based on DEX type
-    let rawTokenAmount;
-    if (isExternalDex) {
-      rawTokenAmount = buyQuote?.value?.value?.["buyable-token"]?.value;
-    } else {
-      rawTokenAmount = buyQuote?.value?.value?.["tokens-out"]?.value;
-    }
+    // Get the tokens amount
+    const rawTokenAmount = buyQuote?.value?.value?.["tokens-out"]?.value;
 
     if (rawTokenAmount) {
       const slippageFactor = 1 - slippage / 100;
@@ -75,13 +86,13 @@ const sdk = new FaktorySDK({
         Number(rawTokenAmount) * slippageFactor
       );
 
-      // Convert from micro units to actual token amount (divide by 10^6)
-      const actualTokenAmount = tokenAmountWithSlippage / 1_000_000;
+      // Convert from micro units to actual token amount
+      const actualTokenAmount =
+        tokenAmountWithSlippage / Math.pow(10, tokenInfo.data.decimals);
 
       //console.log(`Expected Output (with ${slippage}% slippage):`);
       //console.log(`${actualTokenAmount.toLocaleString()} ${tokenSymbol}`);
       //console.log(`\nDEX Contract: ${dexContract}`);
-      //console.log(`DEX Type: ${isExternalDex ? "External" : "Internal"}`);
     } else {
       console.log("Could not extract token amount from response");
     }
@@ -94,7 +105,7 @@ const sdk = new FaktorySDK({
     //console.log("\n=== Raw Transaction Parameters ===");
     const buyParams = await sdk.getBuyParams({
       dexContract,
-      stx: stxAmount, // Changed from ustx to stx
+      inAmount: btcAmount, // Updated from stx to inAmount
       senderAddress: address,
       slippage,
     });
