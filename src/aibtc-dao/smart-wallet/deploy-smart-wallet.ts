@@ -9,22 +9,23 @@ import {
 } from "../../utilities";
 
 const usage =
-  "Usage: bun run deploy-smart-wallet.ts <ownerAddress> <daoTokenContract> <daoTokenDexContract>";
+  "Usage: bun run deploy-smart-wallet.ts <ownerAddress> <agentAddress> <daoTokenContract> <daoTokenDexContract>";
 const usageExample =
-  "Example: bun run deploy-smart-wallet.ts ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.aibtc-token ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.aibtc-token-dex";
+  "Example: bun run deploy-smart-wallet.ts ST1PQHQKV0RJXZFY1DGX8MNSNYVE3VGZJSRTPGZGM ST2CY5V39NHDPWSXMW9QDT3HC3GD6Q6XX4CFRK9AG ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.aibtc-token ST35K818S3K2GSNEBC3M35GA3W8Q7X72KF4RVM3QA.aibtc-token-dex";
 
 interface ExpectedArgs {
   ownerAddress: string;
+  agentAddress: string;
   daoTokenContract: string;
   daoTokenDexContract: string;
 }
 
 function validateArgs(): ExpectedArgs {
   // verify all required arguments are provided
-  const [ownerAddress, daoTokenContract, daoTokenDexContract] =
+  const [ownerAddress, agentAddress, daoTokenContract, daoTokenDexContract] =
     process.argv.slice(2);
 
-  if (!ownerAddress || !daoTokenContract || !daoTokenDexContract) {
+  if (!ownerAddress || !agentAddress || !daoTokenContract || !daoTokenDexContract) {
     const errorMessage = [
       `Invalid arguments: ${process.argv.slice(2).join(" ")}`,
       usage,
@@ -34,9 +35,9 @@ function validateArgs(): ExpectedArgs {
   }
 
   // verify addresses are valid
-  if (!validateStacksAddress(ownerAddress)) {
+  if (!validateStacksAddress(ownerAddress) || !validateStacksAddress(agentAddress)) {
     const errorMessage = [
-      `Invalid addresses: Owner=${ownerAddress}`,
+      `Invalid addresses: Owner=${ownerAddress}, Agent=${agentAddress}`,
       "Addresses must be valid Stacks addresses",
       usage,
       usageExample,
@@ -70,6 +71,7 @@ function validateArgs(): ExpectedArgs {
   // return validated arguments
   return {
     ownerAddress,
+    agentAddress,
     daoTokenContract,
     daoTokenDexContract,
   };
@@ -89,11 +91,13 @@ async function main() {
 
     console.log(`Deploying smart wallet from account: ${address}`);
     console.log(`Owner: ${args.ownerAddress}`);
+    console.log(`Agent: ${args.agentAddress}`);
 
     // Generate smart wallet contract
     const generator = new SmartWalletGenerator(CONFIG.NETWORK, address);
     const smartWallet = generator.generateSmartWallet({
       ownerAddress: args.ownerAddress,
+      agentAddress: args.agentAddress,
       daoTokenContract: args.daoTokenContract,
       daoTokenDexContract: args.daoTokenDexContract,
     });
@@ -119,6 +123,7 @@ async function main() {
           smartWalletAddress: deployedWallet.address,
           txId: deployedWallet.txId,
           owner: args.ownerAddress,
+          agent: args.agentAddress,
         },
       };
     } else {
