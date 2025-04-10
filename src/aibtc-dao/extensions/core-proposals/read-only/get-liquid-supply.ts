@@ -25,10 +25,10 @@ interface ExpectedArgs {
 
 function validateArgs(): ExpectedArgs {
   // verify all required arguments are provided
-  const [daoActionProposalsExtensionContract, stacksBlockHeightStr] =
+  const [daoCoreProposalsExtensionContract, stacksBlockHeightStr] =
     process.argv.slice(2);
   const stacksBlockHeight = parseInt(stacksBlockHeightStr);
-  if (!daoActionProposalsExtensionContract || !stacksBlockHeight) {
+  if (!daoCoreProposalsExtensionContract || !stacksBlockHeight) {
     const errorMessage = [
       `Invalid arguments: ${process.argv.slice(2).join(" ")}`,
       usage,
@@ -38,10 +38,10 @@ function validateArgs(): ExpectedArgs {
   }
   // verify contract addresses extracted from arguments
   const [extensionAddress, extensionName] =
-    daoActionProposalsExtensionContract.split(".");
+    daoCoreProposalsExtensionContract.split(".");
   if (!extensionAddress || !extensionName) {
     const errorMessage = [
-      `Invalid contract address: ${daoActionProposalsExtensionContract}`,
+      `Invalid contract address: ${daoCoreProposalsExtensionContract}`,
       usage,
       usageExample,
     ].join("\n");
@@ -49,7 +49,7 @@ function validateArgs(): ExpectedArgs {
   }
   // return validated arguments
   return {
-    daoActionProposalsExtensionContract,
+    daoCoreProposalsExtensionContract,
     stacksBlockHeight,
   };
 }
