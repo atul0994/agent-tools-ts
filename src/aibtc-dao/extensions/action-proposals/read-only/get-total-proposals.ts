@@ -45,8 +45,14 @@ function validateArgs(): ExpectedArgs {
   };
 }
 
+interface TotalProposalsResponse {
+  total: number;
+  concluded: number;
+  executed: number;
+}
+
 // gets total proposals in action proposal contract
-async function main(): Promise<ToolResponse<number>> {
+async function main(): Promise<ToolResponse<TotalProposalsResponse>> {
   // validate and store provided args
   const args = validateArgs();
   const [extensionAddress, extensionName] =
@@ -68,10 +74,15 @@ async function main(): Promise<ToolResponse<number>> {
     network: networkObj,
   });
   // return total proposals
-  const response: ToolResponse<number> = {
+  const totalProposals = cvToValue(result);
+  const response: ToolResponse<TotalProposalsResponse> = {
     success: true,
     message: "Retrieved total proposals successfully",
-    data: parseInt(cvToValue(result)),
+    data: {
+      total: parseInt(totalProposals.total),
+      concluded: parseInt(totalProposals.concluded),
+      executed: parseInt(totalProposals.executed),
+    },
   };
   return response;
 }
